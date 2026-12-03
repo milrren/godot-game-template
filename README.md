@@ -1,136 +1,175 @@
-# 🎮 Godot Game Template
+# Godot Game Template
 
-Template reutilizável para começar qualquer novo jogo em Godot 4.6 com uma
-estrutura de pastas, convenções e fluxo de Git já prontos. Objetivo: gastar
-tempo com **gameplay e narrativa**, não reinventando organização de projeto
-a cada novo jogo.
+Template mínimo para novos jogos em **Godot 4.7.2** (GDScript, renderer **Mobile**).
+Contém só o que o Godot gera num projeto novo, uma cena inicial e presets de
+export para **macOS, Windows, Linux e Android**, mais uma CI que garante que o projeto
+continua compilando.
 
----
-
-## ✅ Checklist de estruturação
-
-### 1. Instalação e setup da engine
-- [ ] Baixar o Godot 4.6 (versão **Standard**, não a `.NET`, a menos que você
-      pretenda usar C#) em godotengine.org
-- [ ] Extrair e abrir o executável — não precisa instalar, é portátil
-- [ ] Em `Editor > Editor Settings`, definir a pasta de projetos padrão
-- [ ] Instalar o Android SDK/Java **apenas quando for exportar** (Semana 4 do
-      seu plano de 30 dias) — não é necessário para desenvolver
-
-### 2. Criar o repositório Git
-- [ ] `git init` na pasta do projeto (ou `git clone` deste template)
-- [ ] Criar o repositório remoto no GitHub/GitLab **antes** do primeiro commit
-- [ ] Confirmar que o `.gitignore` (incluído neste template) está na raiz
-      **antes** do primeiro `git add` — isso evita versionar `.godot/`,
-      caches de import e builds
-- [ ] Primeiro commit: `git commit -m "chore: estrutura inicial do projeto"`
-- [ ] Criar branch de trabalho (`git checkout -b feature/prototipo-inicial`)
-      e manter `main`/`master` sempre estável
-
-### 3. Estrutura de pastas (já criada neste template)
 ```
-/addons/                 → plugins de terceiros (ex: dialogue system)
-/assets/
-  /sprites/              → imagens, spritesheets, atlas
-  /audio/
-    /sfx/                → efeitos sonoros
-    /music/              → trilha sonora
-  /fonts/                → fontes customizadas
-  /ui/                   → ícones e elementos de interface
-/scenes/
-  /main/                 → cena raiz / gerenciador de jogo
-  /levels/               → fases/níveis
-  /ui/                   → menus, HUD, telas
-  /characters/           → player, inimigos, NPCs
-/scripts/
-  /autoloads/            → singletons globais (GameManager, AudioManager)
-  /components/           → scripts reutilizáveis (Health, Hitbox, etc.)
-  /utils/                → helpers e funções puras
-/resources/              → arquivos .tres (recursos customizados)
+.github/workflows/build.yml  # CI: importa e exporta para as 4 plataformas
+export_presets.cfg           # presets de export (sem credenciais)
+project.godot                # configuração do projeto
+main.tscn / main.gd          # cena inicial
+icon.svg                     # ícone padrão do Godot
+.gitignore .gitattributes .editorconfig   # gerados pelo Godot (+ /build/ ignorado)
 ```
-**Por que isso importa:** manter assets, cenas e scripts em pastas paralelas
-(em vez de uma pasta por "feature") é a convenção mais comum em projetos
-Godot de mercado e facilita encontrar qualquer coisa em segundos.
 
-### 4. Configuração inicial do projeto no Godot
-- [ ] Abrir o `project.godot` (já incluso) e renomear `config/name`
-- [ ] Definir a cena principal (`run/main_scene`) depois de criar sua
-      primeira cena em `scenes/main/`
-- [ ] Configurar resolução/orientação para mobile (já pré-configurado como
-      portrait 720×1280 — ajuste conforme o gênero do jogo)
-- [ ] Trocar o `icon.svg` padrão pelo ícone do seu jogo
-- [ ] Em `Project > Project Settings > Rendering`, confirmar que o método é
-      **Mobile** (melhor performance/bateria em celular)
-
-### 5. Convenções de nomenclatura
-- [ ] Arquivos e pastas: `snake_case` (`player_controller.gd`, `main_menu.tscn`)
-- [ ] Classes/Nodes customizados: `PascalCase` (`class_name PlayerController`)
-- [ ] Sinais: verbo no passado (`signal health_depleted`)
-- [ ] Constantes: `SCREAMING_SNAKE_CASE`
-- [ ] Manter **1 cena = 1 script** com o mesmo nome, na mesma pasta
-
-### 6. Organização de cenas e autoloads
-- [ ] Criar uma cena `main.tscn` em `scenes/main/` que gerencia troca de telas
-- [ ] Registrar singletons em `Project > Project Settings > Autoload`
-      (ex: `GameManager`, `AudioManager`, `SaveManager`) apontando para
-      scripts em `scripts/autoloads/`
-- [ ] Nunca usar `get_node("../../...")` para acessar autoloads — sempre
-      referenciar pelo nome do singleton diretamente
-
-### 7. Adicionando assets visuais
-- [ ] Colocar sprites brutos em `assets/sprites/`, organizados em
-      subpastas por personagem/objeto (`assets/sprites/player/`)
-- [ ] Ao importar, revisar o painel **Import** (filtro, compressão) antes de
-      colocar o asset numa cena — evita retrabalho depois
-- [ ] Para sprites com múltiplos frames, usar `AnimatedSprite2D` com
-      `SpriteFrames`, não trocar textura via script manualmente
-- [ ] Assets de terceiros (ex: Kenney.nl) devem manter o arquivo de licença
-      original numa pasta `assets/_licenses/` — importante para publicar
-
-### 8. Adicionando efeitos sonoros e música
-- [ ] Criar Audio Buses em `Project > Project Settings > Audio Buses`:
-      `Master → Music` e `Master → SFX` (permite controle de volume
-      separado, essencial para qualquer jogo publicado)
-- [ ] Efeitos sonoros: `AudioStreamPlayer` (2D se precisar de posição espacial)
-- [ ] Música: um único `AudioStreamPlayer` no `AudioManager` (autoload),
-      nunca um player por cena — evita corte abrupto ao trocar de tela
-- [ ] Preferir `.ogg` para música (compressão) e `.wav` para efeitos curtos
-      (sem latência de descompressão)
-
-### 9. Controle de versão (boas práticas de commit)
-- [ ] Seguir Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`,
-      `art:` (para adição de assets)
-- [ ] Commits pequenos e frequentes — cada mecânica/feature isolada
-- [ ] Nunca commitar a pasta `.godot/` (cache) nem builds exportados
-      (já cobertos pelo `.gitignore`)
-- [ ] Se os assets de imagem/áudio ficarem pesados, considerar Git LFS:
-      `git lfs track "*.png" "*.wav" "*.ogg"`
-
-### 10. Preparando o export (Android/Google Play)
-- [ ] Instalar templates de export em `Editor > Manage Export Templates`
-- [ ] Criar o preset em `Project > Export > Android`
-- [ ] Gerar/configurar o keystore de assinatura (**nunca commitar** — já
-      coberto no `.gitignore`)
-- [ ] Guardar o keystore e senhas fora do repositório (gerenciador de senhas
-      ou variável de ambiente/secret do CI)
-
-### 11. Documentação mínima do jogo
-- [ ] Renomear a seção abaixo deste checklist com o nome/descrição real do
-      jogo antes de publicar o repositório
-- [ ] Manter um `CHANGELOG.md` simples conforme o jogo evolui
+> Os arquivos `*.import` e `*.uid` são gerados pelo Godot e **devem ser commitados**.
+> A pasta `.godot/` (cache) e `build/` (saída dos exports) são ignoradas.
 
 ---
 
-## 🔁 Como reutilizar este template em um novo jogo
-1. No GitHub, use **"Use this template"** (ou `git clone` + remover o
-   histórico com `rm -rf .git && git init`)
-2. Renomear `config/name` no `project.godot`
-3. Substituir `icon.svg`
-4. Seguir o checklist acima a partir do passo 4
+## 1. Instalação
+
+### Godot (editor)
+1. Baixe o **Godot 4.7.2 – Standard** (não o `.NET`, a menos que vá usar C#):
+   - Página oficial: <https://godotengine.org/download>
+   - Versões específicas: <https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable>
+     (`Godot_v4.7.2-stable_macos.universal.zip`, `..._win64.exe.zip`, `..._linux.x86_64.zip`)
+2. O Godot é portátil: basta descompactar e abrir.
+   - **macOS:** mova o `Godot.app` para `~/Applications` (ou `/Applications`). Para ter o comando
+     `godot` no terminal:
+     `ln -s ~/Applications/Godot.app/Contents/MacOS/Godot ~/.local/bin/godot`
+   - **Windows / Linux:** coloque o executável numa pasta do `PATH` com o nome `godot`.
+3. Confira: `godot --version` → `4.7.2.stable.official...`
+
+> Tem projetos em versões diferentes? Mantenha um app por versão
+> (ex.: `Godot_4.6.2.app`, `Godot_4.7.2.app`). Abrir um projeto numa versão mais nova
+> **converte** o projeto, e não tem volta.
+
+### Export templates (necessário para compilar)
+- **Pelo editor:** `Editor > Manage Export Templates… > Download and Install`.
+- **Manual / offline:** baixe `Godot_v4.7.2-stable_export_templates.tpz` da mesma página de
+  releases e use `Install from File` na mesma janela. Também dá para descompactar o `.tpz` (é um zip)
+  e renomear a pasta `templates/` para `4.7.2.stable` dentro de:
+  - macOS: `~/Library/Application Support/Godot/export_templates/`
+  - Windows: `%APPDATA%\Godot\export_templates\`
+  - Linux: `~/.local/share/godot/export_templates/`
+
+### Android (só se for exportar para Android)
+1. Instale o **JDK 17** (ex.: [Temurin](https://adoptium.net/)) e o **Android SDK**
+   (via Android Studio, ou command-line tools com `platform-tools`, `build-tools` e `platforms`).
+2. No Godot: `Editor > Editor Settings > Export > Android`, preencha `Java SDK Path` e
+   `Android SDK Path`. (Se `JAVA_HOME` e `ANDROID_HOME` estiverem definidos na primeira
+   execução do editor, ele preenche sozinho.)
+3. A keystore de **debug** é criada automaticamente pelo editor. Para a **release**, veja a
+   seção 3.
 
 ---
 
-## 📌 Próximo passo
-Depois de estruturado, o desenvolvimento segue o fluxo do
-[plano de 30 dias]: protótipo com placeholders → conteúdo real → polimento →
-publicação.
+## 2. Criar um projeto a partir deste template
+
+```bash
+gh repo create meu-jogo --private --template milrren/godot-game-template --clone
+cd meu-jogo
+```
+(ou use o botão **Use this template** no GitHub)
+
+Depois:
+1. Abra o projeto no Godot (`godot -e` na pasta, ou `Import` no Project Manager).
+2. `Project > Project Settings > Application > Config > Name`: troque o nome do jogo.
+3. Troque o `icon.svg` pelo ícone do jogo.
+4. Em `Project > Export`, ajuste em cada preset o nome e o identificador do app
+   (`application/bundle_identifier` no macOS, `package/unique_name` no Android:
+   `com.suaempresa.meujogo`).
+5. Atualize este README com a descrição do jogo.
+
+### Organização sugerida
+Crie as pastas **quando precisar**, sem deixar pastas vazias no repo:
+```
+scenes/    # .tscn agrupadas por domínio (ui/, levels/, characters/...)
+scripts/   # .gd que não pertencem a uma cena (autoloads/, components/...)
+assets/    # sprites/, audio/, fonts/ — com as licenças de terceiros junto
+resources/ # .tres
+addons/    # plugins (padrão do Godot)
+```
+Convenção do [style guide oficial](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html):
+arquivos e pastas em `snake_case`, `class_name` em `PascalCase`. Mova os arquivos
+**pelo FileSystem do editor**, que atualiza as referências.
+
+---
+
+## 3. Rodar e compilar
+
+### Rodar
+```bash
+godot -e          # abre o editor no projeto
+godot             # roda o jogo (cena principal: main.tscn)
+```
+
+### Compilar (exportar) pela linha de comando
+Os nomes dos presets estão em `export_presets.cfg`. Na primeira vez, ou depois de um clone,
+importe os assets:
+```bash
+godot --headless --import
+
+mkdir -p build/macos build/windows build/linux build/android
+godot --headless --export-release "macOS"           build/macos/game.zip
+godot --headless --export-release "Windows Desktop" build/windows/game.exe
+godot --headless --export-release "Linux"           build/linux/game.x86_64
+godot --headless --export-debug   "Android"         build/android/game.apk
+```
+`--export-release` gera o build final. `--export-debug` gera um build com depuração. O comando
+retorna código ≠ 0 se o export falhar.
+
+Observações:
+- **macOS:** o build sai **sem assinatura** (`.zip` com o `.app`). Para distribuir, configure
+  `codesign`/`notarization` no preset.
+- **Windows:** sem assinatura e sem `rcedit` (o ícone do `.exe` fica o padrão). Para trocar,
+  configure `Editor Settings > Export > Windows > rcedit`.
+- **Android release:** gere uma keystore **fora do repositório** e passe as credenciais por
+  variáveis de ambiente, para que nunca fiquem no `export_presets.cfg`:
+  ```bash
+  keytool -genkeypair -v -keystore ~/keys/meujogo-release.keystore -alias meujogo \
+    -keyalg RSA -keysize 2048 -validity 10000
+  export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=~/keys/meujogo-release.keystore
+  export GODOT_ANDROID_KEYSTORE_RELEASE_USER=meujogo
+  export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD='***'
+  godot --headless --export-release "Android" build/android/game.apk
+  ```
+  Para a Google Play, use AAB: marque `gradle_build/use_gradle_build` e
+  `gradle_build/export_format = AAB` no preset (requer `Project > Install Android Build Template`).
+
+### CI
+`.github/workflows/build.yml` roda em todo push na `main` e em todo PR. Ele importa o projeto,
+exporta as 4 plataformas, falha se houver erro de script e publica os builds como
+artifact `builds` na execução do Actions.
+
+---
+
+## 4. Atualizar a versão do Godot do projeto
+
+Exemplo: 4.7 → 4.8. Faça isso numa **branch própria**, com a árvore de trabalho limpa.
+
+1. **Leia o guia de migração** da versão nova (quebras de compatibilidade):
+   <https://docs.godotengine.org/en/stable/tutorials/migrating/index.html> e as release notes em
+   <https://godotengine.org/releases/>.
+2. **Instale o editor novo ao lado do antigo** (seção 1) e os **export templates** da nova versão.
+3. **Abra o projeto no editor novo.** Ele avisa que vai converter o projeto: aceite.
+   O `project.godot` passa a ter `config/features=PackedStringArray("4.8", "Mobile")`.
+4. Rode **`Project > Tools > Upgrade Project Files…`**. Isso regrava todas as cenas e recursos
+   no formato novo e gera os `.uid` que faltarem.
+5. Rode o jogo e corrija os avisos e erros do painel **Output / Debugger**.
+6. **Atualize a versão em todos os lugares:**
+   - [ ] `.github/workflows/build.yml` → `GODOT_VERSION: 4.8.x`
+   - [ ] `README.md` → versão citada no topo e na seção 1
+   - [ ] `project.godot` → `config/features` (o editor faz sozinho no passo 3)
+7. Teste os exports localmente (seção 3), então faça commit de **tudo** que mudou (incluindo
+   `.uid`, `.import` e `export_presets.cfg`, porque o editor pode adicionar opções novas) e abra o PR.
+   A CI valida com a versão nova.
+
+> Para atualizar só o patch (ex.: 4.7.2 → 4.7.3), normalmente basta instalar o editor e os
+> templates novos e trocar `GODOT_VERSION` no workflow.
+
+---
+
+## 5. Trazer melhorias do template para um projeto já criado
+
+Repositórios criados por template não compartilham histórico com ele. Para puxar uma mudança
+específica (ex.: a CI atualizada):
+```bash
+git remote add template https://github.com/milrren/godot-game-template.git
+git fetch template
+git checkout template/main -- .github/workflows/build.yml   # traz um arquivo específico
+# ou: git cherry-pick <commit>   (pode exigir resolver conflitos)
+```
