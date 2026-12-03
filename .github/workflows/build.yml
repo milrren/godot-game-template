@@ -1,0 +1,84 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # Única fonte da versão do Godot usada na CI. Atualize junto com o projeto (ver README).
+  GODOT_VERSION: 4.7.2
+
+defaults:
+  run:
+    shell: bash  # ativa -eo pipefail: falha se o Godot falhar mesmo com | tee
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot and export templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot ~/.local/share/godot/export_templates
+          cd ~/godot
+          curl -sSfLO "$base/SHA512-SUMS.txt"
+          curl -sSfLO "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -sSfLO "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          grep -E "linux.x86_64.zip$|_export_templates.tpz$" SHA512-SUMS.txt | grep -v mono | sha512sum -c -
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          unzip -q "Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          mv templates ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          rm -f *.zip *.tpz SHA512-SUMS.txt
+
+      - name: Create Android debug keystore
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+
+      - name: Import project
+        run: ~/godot/godot --headless --import 2>&1 | tee import.log
+
+      - name: Export
+        run: |
+          mkdir -p build/linux build/windows build/macos build/android
+          ~/godot/godot --headless --export-release "Linux" build/linux/game.x86_64 2>&1 | tee -a export.log
+          ~/godot/godot --headless --export-release "Windows Desktop" build/windows/game.exe 2>&1 | tee -a export.log
+          ~/godot/godot --headless --export-release "macOS" build/macos/game.zip 2>&1 | tee -a export.log
+          ~/godot/godot --headless --export-debug "Android" build/android/game.apk 2>&1 | tee -a export.log
+
+      - name: Check for script errors
+        run: |
+          if grep -E "SCRIPT ERROR|Parse Error" import.log export.log; then
+            echo "::error::Godot reported script errors"
+            exit 1
+          fi
+          ls -R build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: builds
+          path: build/
